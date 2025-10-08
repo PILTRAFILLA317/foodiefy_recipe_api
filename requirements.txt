@@ -1,0 +1,7 @@
+flask==2.3.3
+yt-dlp==2023.7.6
+# openai-whisper==20230918
+git+https://github.com/openai/whisper.git 
+torch==2.8.0
+torchaudio==2.8.0
+requests==2.31.0
