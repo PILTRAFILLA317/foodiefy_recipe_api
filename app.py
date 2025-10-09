@@ -597,5 +597,5 @@ def health_check():
 if __name__ == '__main__':
     # Use PORT environment variable for deployment platforms (Railway, Render, etc.)
     port = int(os.getenv('PORT', 6001))
-    debug_mode = os.getenv('FLASK_ENV', 'development') == 'development'
+    debug_mode = os.getenv('FLASK_ENV', 'production') == 'production'
     app.run(debug=debug_mode, host='0.0.0.0', port=port)
