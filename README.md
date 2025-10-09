@@ -2,7 +2,9 @@
 
 API Flask para transcribir videos de redes sociales y extraer información estructurada de recetas usando IA.
 
-## Configuración
+> ⚠️ **Nota sobre deployment:** Este proyecto requiere PyTorch y Whisper (ML/AI), por lo que **NO es compatible con Vercel**. Usa Railway.app, Render.com o Fly.io. [Ver guía de deployment →](DEPLOYMENT.md)
+
+## Configuración Local
 
 1. **Instalar dependencias:**
 ```bash
@@ -205,3 +207,45 @@ sudo apt-get install ffmpeg
 
 ### Advertencia FP16
 Es normal en CPU. Para silenciarla, el código ya usa `fp16=False` automáticamente.
+
+## 🚀 Deployment en Producción
+
+### ❌ No usar Vercel
+Este proyecto **NO funciona en Vercel** debido a:
+- PyTorch es demasiado grande (>800MB)
+- Requiere FFmpeg (no disponible)
+- Límite de RAM en build (8GB)
+
+### ✅ Plataformas Recomendadas
+
+**1. Railway.app (Recomendado)**
+```bash
+# 1. Ve a https://railway.app
+# 2. Deploy from GitHub
+# 3. Añade variables de entorno:
+#    DEEPSEEK_API_KEY=tu_key
+#    PORT=5000
+# 4. Deploy automático ✅
+```
+[Ver guía completa →](DEPLOYMENT.md)
+
+**2. Render.com**
+- Plan gratuito disponible
+- FFmpeg incluido
+- Auto-deploy desde GitHub
+
+**3. Fly.io**
+- 3 VMs gratis
+- Perfecto para ML/AI
+- Despliegue rápido
+
+**Ver documentación completa:** [DEPLOYMENT.md](DEPLOYMENT.md)
+
+## 📚 Documentación
+
+- [README.md](README.md) - Este archivo
+- [EXAMPLES.md](EXAMPLES.md) - Ejemplos de uso
+- [IMPLEMENTATION.md](IMPLEMENTATION.md) - Detalles técnicos
+- [DEPLOYMENT.md](DEPLOYMENT.md) - Guía de deployment
+- [WHY_VERCEL_FAILS.md](WHY_VERCEL_FAILS.md) - Por qué no usar Vercel
+
