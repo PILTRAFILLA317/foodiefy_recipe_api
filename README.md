@@ -20,10 +20,14 @@ DEEPSEEK_API_BASE=https://api.deepseek.com
 
 3. **Ejecutar la aplicación:**
 ```bash
+# Modo desarrollo (recargador automático)
+FLASK_ENV=development python app.py
+
+# Modo producción/local (sin recarga, mismo que Railway)
 python app.py
 ```
 
-La API estará disponible en `http://localhost:5000`
+La API estará disponible en `http://localhost:8080` (o en el puerto definido por la variable `PORT`).
 
 ## Endpoints
 

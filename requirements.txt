@@ -5,6 +5,7 @@ openai==1.12.0
 python-dotenv==1.0.0
 numpy<2.0
 httpx==0.28.1
+waitress==3.0.2
 # PyTorch se instala en nixpacks.toml con versión CPU-only
 # torch y torchaudio se instalan aparte para optimizar build
 # Whisper desde Git

@@ -596,6 +596,11 @@ def health_check():
 
 if __name__ == '__main__':
     # Use PORT environment variable for deployment platforms (Railway, Render, etc.)
-    port = int(os.getenv('PORT', 6001))
-    debug_mode = os.getenv('FLASK_ENV', 'production') == 'production'
-    app.run(debug=False, use_reloader=False, host='0.0.0.0', port=8080)
+    port = int(os.getenv('PORT', 8080))
+    env = os.getenv('FLASK_ENV', 'production').lower()
+
+    if env == 'development':
+        app.run(debug=True, use_reloader=True, host='0.0.0.0', port=port)
+    else:
+        from waitress import serve
+        serve(app, host='0.0.0.0', port=port)
