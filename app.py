@@ -35,7 +35,6 @@ class RecipeAnalyzer:
             http_client=httpx.Client(
                 transport=transport,
                 timeout=httpx.Timeout(60.0),
-                proxies=None,
                 trust_env=False
             )
         )
