@@ -13,7 +13,8 @@ cmds = [
   "pip install --no-cache-dir 'numpy<2.0'",
   # Whisper al final
   "pip install --no-cache-dir git+https://github.com/openai/whisper.git",
-  "pip install -r requirements.txt"
+  "pip install --no-cache-dir waitress",
+  "pip install --no-cache-dir fastapi uvicorn textblob"
 ]
 
 [start]
