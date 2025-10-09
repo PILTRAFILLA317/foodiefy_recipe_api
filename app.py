@@ -9,6 +9,7 @@ import requests
 import time
 import subprocess
 import json
+import httpx
 from openai import OpenAI
 from dotenv import load_dotenv
 
@@ -27,9 +28,16 @@ class RecipeAnalyzer:
             raise ValueError(
                 "DEEPSEEK_API_KEY not found in environment variables")
 
+        transport = httpx.HTTPTransport(retries=3)
         self.client = OpenAI(
             api_key=api_key,
-            base_url=api_base
+            base_url=api_base,
+            http_client=httpx.Client(
+                transport=transport,
+                timeout=httpx.Timeout(60.0),
+                proxies=None,
+                trust_env=False
+            )
         )
 
     def analyze_recipe(self, transcription_data):
