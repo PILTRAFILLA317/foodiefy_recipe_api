@@ -8,14 +8,164 @@ from urllib.parse import urlparse
 import requests
 import time
 import subprocess
+import json
+from openai import OpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
+
+
+class RecipeAnalyzer:
+    def __init__(self):
+        """Initialize DeepSeek client"""
+        api_key = os.getenv('DEEPSEEK_API_KEY')
+        api_base = os.getenv('DEEPSEEK_API_BASE', 'https://api.deepseek.com')
+
+        if not api_key:
+            raise ValueError(
+                "DEEPSEEK_API_KEY not found in environment variables")
+
+        self.client = OpenAI(
+            api_key=api_key,
+            base_url=api_base
+        )
+
+    def analyze_recipe(self, transcription_data):
+        """
+        Analyze transcription and metadata to extract structured recipe information
+
+        Args:
+            transcription_data: dict with 'transcription' and 'metadata' fields
+
+        Returns:
+            dict with structured recipe data or error
+        """
+        transcription = transcription_data.get('transcription', '')
+        metadata = transcription_data.get('metadata', {})
+
+        # Build context from metadata
+        context = f"""
+Título del video: {metadata.get('title', 'Sin título')}
+Descripción: {metadata.get('description', 'Sin descripción')}
+Transcripción: {transcription}
+"""
+
+        prompt = """Analiza el siguiente contenido de video y extrae la información de la receta en formato JSON.
+
+IMPORTANTE:
+1. Si el contenido NO es una receta de cocina o no contiene información mínima necesaria (ingredientes o pasos), devuelve un JSON con el campo "error" explicando el motivo.
+2. Si falta alguna información específica (como macronutrientes), haz una estimación razonable basada en los ingredientes mencionados.
+3. Todos los campos numéricos deben ser números, no strings.
+
+Formato de salida requerido:
+{
+  "descripcion": "Descripción clara y concisa de la receta",
+  "ingredientes": [
+    "1. Primer ingrediente con cantidad",
+    "2. Segundo ingrediente con cantidad",
+    ...
+  ],
+  "pasos": [
+    "1. Primer paso detallado",
+    "2. Segundo paso detallado",
+    ...
+  ],
+  "tiempo_preparacion": "Tiempo estimado en formato legible (ej: 30 minutos, 1 hora)",
+  "cantidad_final": "Cantidad que produce la receta (ej: 4 porciones, 1kg, 2 litros)",
+  "macronutrientes": {
+    "calorias_totales": 0,
+    "carbohidratos_g": 0,
+    "proteinas_g": 0,
+    "grasas_g": 0,
+    "carbohidratos_porcentaje": 0,
+    "proteinas_porcentaje": 0,
+    "grasas_porcentaje": 0
+  }
+}
+
+Si NO es una receta válida, devuelve:
+{
+  "error": "Explicación de por qué no es una receta válida o qué información falta"
+}
+
+Contenido a analizar:
+""" + context
+
+        try:
+            response = self.client.chat.completions.create(
+                model="deepseek-chat",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "Eres un experto en análisis de recetas de cocina. Extraes información estructurada de transcripciones de videos y generas datos precisos en formato JSON. Siempre respondes únicamente con JSON válido, sin texto adicional."
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                temperature=0.3,
+                max_tokens=2000
+            )
+
+            # Extract and parse the JSON response
+            content = response.choices[0].message.content.strip()
+
+            # Remove markdown code blocks if present
+            if content.startswith('```json'):
+                content = content[7:]
+            if content.startswith('```'):
+                content = content[3:]
+            if content.endswith('```'):
+                content = content[:-3]
+
+            content = content.strip()
+
+            # Parse JSON
+            recipe_data = json.loads(content)
+
+            # Validate response
+            if 'error' in recipe_data:
+                return {
+                    'success': False,
+                    'error': recipe_data['error']
+                }
+
+            # Ensure all required fields are present
+            required_fields = ['descripcion', 'ingredientes', 'pasos',
+                               'tiempo_preparacion', 'cantidad_final', 'macronutrientes']
+            missing_fields = [
+                field for field in required_fields if field not in recipe_data]
+
+            if missing_fields:
+                return {
+                    'success': False,
+                    'error': f'La respuesta de la IA no contiene los campos requeridos: {", ".join(missing_fields)}'
+                }
+
+            return {
+                'success': True,
+                'recipe': recipe_data
+            }
+
+        except json.JSONDecodeError as e:
+            return {
+                'success': False,
+                'error': f'Error al parsear la respuesta de la IA: {str(e)}'
+            }
+        except Exception as e:
+            return {
+                'success': False,
+                'error': f'Error al analizar la receta con IA: {str(e)}'
+            }
 
 
 class VideoTranscriber:
     def __init__(self):
         # Load Whisper model
-        self.whisper_model = whisper.load_model("base")
+        self.whisper_model = whisper.load_model("base", device="cpu")
 
     def extract_platform(self, url):
         """Identify the platform from URL"""
@@ -221,7 +371,8 @@ class VideoTranscriber:
 
                     print(f"Transcribing audio file: {audio_file}")
                     # Transcribe audio
-                    result = self.whisper_model.transcribe(audio_file)
+                    result = self.whisper_model.transcribe(
+                        audio_file, fp16=False)
 
                     return {
                         'transcription': result['text'].strip(),
@@ -241,6 +392,7 @@ class VideoTranscriber:
 
 
 transcriber = VideoTranscriber()
+recipe_analyzer = RecipeAnalyzer()
 
 
 @app.route('/transcribe', methods=['POST'])
@@ -256,6 +408,7 @@ def transcribe_video():
 
         url = data['url']
         include_metadata = data.get('include_metadata', True)
+        analyze_recipe = data.get('analyze_recipe', False)
 
         # Validate URL format
         if not re.match(r'^https?://', url):
@@ -285,7 +438,56 @@ def transcribe_video():
                 }
             })
 
+        # Analyze recipe if requested
+        if analyze_recipe:
+            analysis_data = {
+                'transcription': result['transcription'],
+                'metadata': {
+                    'title': result['title'],
+                    'description': result['description']
+                }
+            }
+
+            recipe_result = recipe_analyzer.analyze_recipe(analysis_data)
+            response['recipe_analysis'] = recipe_result
+
         return jsonify(response)
+
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
+@app.route('/analyze-recipe', methods=['POST'])
+def analyze_recipe_endpoint():
+    """Endpoint to analyze recipe from transcription data"""
+    try:
+        data = request.get_json()
+
+        if not data:
+            return jsonify({
+                'error': 'No data provided'
+            }), 400
+
+        # Accept either full transcription result or custom data
+        transcription = data.get('transcription', '')
+        metadata = data.get('metadata', {})
+
+        if not transcription:
+            return jsonify({
+                'error': 'Missing required field: transcription'
+            }), 400
+
+        analysis_data = {
+            'transcription': transcription,
+            'metadata': metadata
+        }
+
+        result = recipe_analyzer.analyze_recipe(analysis_data)
+
+        return jsonify(result)
 
     except Exception as e:
         return jsonify({
@@ -386,4 +588,4 @@ def health_check():
 
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=6001)
