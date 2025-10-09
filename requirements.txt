@@ -1,9 +1,10 @@
 flask==2.3.3
 yt-dlp==2023.7.6
-# openai-whisper==20230918
-git+https://github.com/openai/whisper.git 
-torch==2.8.0
-torchaudio==2.8.0
 requests==2.31.0
 openai==1.12.0
-# python-dotenv==1.0.0
+python-dotenv==1.0.0
+numpy<2.0
+# PyTorch se instala en nixpacks.toml con versión CPU-only
+# torch y torchaudio se instalan aparte para optimizar build
+# Whisper desde Git
+git+https://github.com/openai/whisper.git

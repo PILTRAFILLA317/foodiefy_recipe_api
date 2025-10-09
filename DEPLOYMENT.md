@@ -1,5 +1,7 @@
 # Deploy en Railway.app - Guía Paso a Paso
 
+> ⚠️ **Build Timeout?** Si tu build falla con timeout, [ve a la solución aquí →](BUILD_FIX.md)
+
 ## ¿Por qué Railway y no Vercel?
 
 **Vercel es para:**
